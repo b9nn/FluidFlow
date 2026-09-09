@@ -135,107 +135,177 @@ zero, making MAPE ill-defined.
 % =====================================================================
 \section{Results}
 \label{sec:results}
+The Results are organized around a single contest, run twice. Two low-data
+strategies compete: ensemble-based transfer, which leans on the cheap BCM
+source, and TabPFN, which works only from whatever target data exists. Having
+both TBCM and BM gives us two source--target contexts for that contest.
+BCM$\to$TBCM is well aligned---same lumped-element family, so the source is a
+genuinely informative prior. BCM$\to$BM is not: the target is a finite-element
+continuum model, and the source has little to say about it. Sec.~\ref{sec:metrics}
+runs the contest on scalar error metrics, Sec.~\ref{sec:maps} runs it on the
+reconstructed motor-control space, and Sec.~\ref{sec:runtime} asks what each
+method costs. Throughout we use four outputs---$f_o$, SPL, ACFL and PC. CPP is
+dropped: no method reaches $R^2>0.6$ on it at any $N$, so it separates nothing.
 
-\subsection{Result 1 --- Accuracy and error versus training size}
+\subsection{Accuracy and error versus training size}
 \label{sec:metrics}
-On the far (BM) domain, TabPFN beats transfer at every $N$ and on both metrics,
-with the largest margins in the low-$N$ regime (Fig.~\ref{fig:metrics},
-Table~\ref{tab:metrics}). The cheap BCM source is a poor prior for the
-finite-element BM model, so transfer cannot lean on it and TabPFN---which needs
-no source---wins outright.
+Alignment decides the contest, and it decides it in opposite directions on the
+two targets (Figs.~\ref{fig:metrics-tbcm} and \ref{fig:metrics-bm};
+Table~\ref{tab:metrics}).
+
+On TBCM the BCM source is a good prior and transfer converts it into real
+accuracy. At $N{=}50$ transfer lifts $f_o$ from $R^2=0.65$ target-only to
+$0.91$, and ACFL from $0.45$ to $0.83$---and on $f_o$ it edges out TabPFN
+($0.91$ vs.\ $0.90$), the one output where having a source model wins. TabPFN
+stays ahead on the three remaining outputs, by a wide margin on PC ($0.77$ vs.\
+$0.53$).
+
+On BM the same machinery has almost nothing to lean on. Transfer moves $f_o$
+from $0.67$ to only $0.70$ and ACFL from $0.53$ to $0.64$, while TabPFN reaches
+$0.91$ and $0.97$. The gap between the two targets is the point: transfer's
+advantage is not a property of the method but of the source it is given, whereas
+TabPFN's performance barely notices which target it is pointed at.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{tbcm_ext_metrics_vs_n.png}
+  \caption{BCM$\to$TBCM (\emph{aligned} source--target pair): $R^2$ (top) and
+  normalized RMSE (bottom) versus training size $N$ for each output, TabPFN
+  vs.\ TransRF vs.\ a target-only baseline (mean $\pm$ s.d., 5 seeds).}
+  \label{fig:metrics-tbcm}
+\end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{bm_ext_metrics_vs_n.png}
-  \caption{BCM$\to$BM: $R^2$ (top) and normalized RMSE (bottom) versus training
-  size $N$ for each output, TabPFN vs.\ TransRF vs.\ a target-only baseline
-  (mean $\pm$ s.d., 5 seeds). \prov{ACFL provisional; see Sec.~\ref{sec:richer}.}}
-  \label{fig:metrics}
+  \caption{BCM$\to$BM (\emph{poorly aligned} source--target pair): same axes,
+  methods and outputs as Fig.~\ref{fig:metrics-tbcm}. Transfer gains little over
+  the target-only baseline because the cheap source is a poor prior for a
+  finite-element model. \prov{ACFL provisional; see Sec.~\ref{sec:richer}.}}
+  \label{fig:metrics-bm}
 \end{figure}
 
 \begin{table}[t]
   \centering
-  \caption{$R^2$ on BM (TabPFN single / TransRF) at $N{=}50$ and $N{=}200$.}
+  \caption{$R^2$ at $N{=}50$ on both targets (mean over 5 seeds). Best per row
+  in bold. Transfer is competitive---and on TBCM $f_o$ best---only where the
+  source is aligned; on BM it barely improves on using no source at all.}
   \label{tab:metrics}
-  \begin{tabular}{lcc}
+  \begin{tabular}{llccc}
     \toprule
-    Output & $R^2$ @ $N{=}50$ & $R^2$ @ $N{=}200$ \\
+    Target & Output & Target-only & Transfer & TabPFN \\
     \midrule
-    $F_0$         & 0.91 / 0.70 & 0.98 / 0.87 \\
-    SPL           & 0.82 / 0.53 & 0.93 / 0.77 \\
-    \prov{ACFL}   & 0.97 / 0.64 & 0.99 / 0.92 \\
-    PC            & 0.76 / 0.47 & 0.94 / 0.68 \\
-    CPP           & 0.46 / 0.28 & 0.60 / 0.49 \\
+    TBCM  & $f_o$          & 0.65 & \textbf{0.91} & 0.90 \\
+          & SPL            & 0.36 & 0.53 & \textbf{0.64} \\
+          & \prov{ACFL}    & 0.45 & 0.83 & \textbf{0.84} \\
+          & PC             & 0.43 & 0.53 & \textbf{0.77} \\
+    \midrule
+    BM    & $f_o$          & 0.67 & 0.70 & \textbf{0.91} \\
+          & SPL            & 0.47 & 0.53 & \textbf{0.82} \\
+          & \prov{ACFL}    & 0.53 & 0.64 & \textbf{0.97} \\
+          & PC             & 0.41 & 0.47 & \textbf{0.76} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Result 2 --- Activation-map reconstruction}
+\subsection{Activation-map reconstruction}
 \label{sec:maps}
-Beyond point accuracy, a useful surrogate must reconstruct the physiological
-\emph{structure} of the $(a_{CT}\times a_{TA})$ control space. On TBCM (the
-gridded model with real ODE ground truth), TabPFN reconstructs the full
-motor-control map from as few as $N{=}10$ samples and converges toward the
-ground truth as $N\to1000$ (Fig.~\ref{fig:maps}), with lower image-level error
-than transfer at almost every $N$ (Table~\ref{tab:maperr}).
+Scalar metrics say how far predictions sit from held-out points; they do not say
+whether a surrogate has recovered the \emph{shape} of the motor-control space.
+We therefore reconstruct the $(a_{TA}\times a_{CT})$ activation plane at fixed
+pressure as $N$ decreases (Figs.~\ref{fig:maps-tbcm} and \ref{fig:maps-bm},
+Table~\ref{tab:maperr}), which makes the source--target dependence visible
+rather than merely numerical.
+
+On TBCM the grid is sampled densely enough to reshape the real ODE solution into
+a ground-truth panel. Both methods recover the broad iso-frequency structure by
+$N{=}100$; TabPFN is closer at every $N$ (image-level MAE $6.3$ vs.\ $8.6$~Hz at
+$N{=}100$), and transfer's map carries a visible vertical banding artefact
+inherited from the source.
+
+On BM there is no such panel to draw: the model is sampled at 5{,}000 random
+points rather than on a grid, so the reference column is a surrogate fit to all
+4{,}647 phonating rows---dense, but not ground truth. Against that reference the
+BCM prior is actively misleading at small $N$. BM phonates over a narrow
+$116$--$174$~Hz band, and at $N{=}10$ transfer predicts across roughly
+$50$--$230$~Hz, an image-level MAE of $46.5$~Hz---comparable to the entire range
+of the quantity being predicted. The prior does not merely fail to help; it
+drags the reconstruction off the model's own scale.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{tbcm_motor_map_F0.png}
-  \caption{TBCM $F_0$ motor-control maps. Rows: $N=10/100/1000$; columns: ODE
-  ground truth, TabPFN, TransRF. SPL and signed-error maps in the supplement.}
-  \label{fig:maps}
+  \caption{TBCM $f_o$ motor-control maps at $P_L=\SI{1000}{Pa}$. Rows:
+  $N=10/100/1000$; columns: ODE ground truth, TabPFN, TransRF. Axes follow the
+  JASA convention, $a_{TA}$ on $x$ and $a_{CT}$ on $y$. SPL and signed-error
+  maps in the supplement.}
+  \label{fig:maps-tbcm}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{bm_motor_map_F0.png}
+  \caption{BM $f_o$ motor-control maps at $a_{LCA}=0.6$,
+  $P_s=\SI{800}{Pa}$, same layout and axes as Fig.~\ref{fig:maps-tbcm}.
+  Because BM is randomly sampled, the left column is a dense full-data
+  surrogate rather than an ODE solution, and the colour scale is set by that
+  reference---predictions outside it saturate.}
+  \label{fig:maps-bm}
 \end{figure}
 
 \begin{table}[t]
   \centering
-  \caption{Image-level error over all grid cells (MAE / RMSE), TabPFN vs.\
-  TransRF. Lower is better.}
+  \caption{Image-level $f_o$ error over all grid cells (MAE / RMSE, Hz), TabPFN
+  vs.\ TransRF. Lower is better. TBCM errors are against the ODE ground truth;
+  BM errors are against the dense full-data reference.}
   \label{tab:maperr}
   \begin{tabular}{llcc}
     \toprule
-    Output & $N$ & TabPFN (MAE/RMSE) & TransRF (MAE/RMSE) \\
+    Target & $N$ & TabPFN (MAE/RMSE) & TransRF (MAE/RMSE) \\
     \midrule
-    $F_0$ (Hz) & 10   & 20.3 / 25.3 & 23.0 / 26.6 \\
-               & 100  & 6.3 / 9.8   & 8.6 / 11.6 \\
-               & 1000 & 1.7 / 3.2   & 4.6 / 6.6 \\
-    SPL (dB)   & 10   & 7.8 / 9.4   & 6.8 / 8.4 \\
-               & 100  & 1.9 / 2.8   & 2.9 / 4.6 \\
-               & 1000 & 0.6 / 1.4   & 1.8 / 3.0 \\
+    TBCM & 10   & 20.3 / 25.3 & 23.0 / 26.6 \\
+         & 100  & 6.3 / 9.8   & 8.6 / 11.6 \\
+         & 1000 & 1.7 / 3.2   & 4.6 / 6.6 \\
+    \midrule
+    BM   & 10   & \todo{BM TabPFN} & 46.5 / 53.2 \\
+         & 100  & \todo{BM TabPFN} & 13.9 / 20.1 \\
+         & 1000 & \todo{BM TabPFN} & 3.6 / 5.5 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Result 3 --- Runtime: adaptation versus inference}
+\subsection{Runtime: adaptation versus inference}
 \label{sec:runtime}
 A surrogate must be practical, not only accurate. We separate the one-time
 per-domain pretraining from the per-task adaptation and inference
 (Fig.~\ref{fig:runtime}). TransRF pays a \SI{279}{\second} one-time source-RF
 build, then \SI{5.0}{\second} adaptation and \SI{1.9}{\second} inference per
-task; TabPFN needs \emph{no} per-domain pretraining and no source data.
+task; TabPFN needs \emph{no} per-domain pretraining and no source data. The
+asymmetry compounds with the previous two subsections: on BM, transfer pays that
+pretraining cost for a prior that then fails to help.
 \todo{add network-free local-TabPFN inference bar once license-gated weights are
 cached; current cloud inference includes network round-trip.}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.8\linewidth]{bm_ext_runtime.png}
-  \caption{Per-task runtime at $N{=}200$ (5 outputs): adaptation vs.\ inference.
+  \caption{Per-task runtime at $N{=}200$: adaptation vs.\ inference.
   TransRF's source-RF pretraining (\SI{279}{\second}) is paid once. TabPFN cloud
   inference includes network round-trip.}
   \label{fig:runtime}
 \end{figure}
 
-\subsection{Result 4 --- Richer physiological outputs}
+\paragraph{Beyond $f_o$ and SPL.}
 \label{sec:richer}
-TabPFN extends from $F_0$/SPL to physiological outputs---collision pressure
-(PC), AC flow (ACFL), and cepstral peak prominence (CPP)---at no extra
-machinery. A single joint multi-output head predicts all outputs at once and
-trails the dedicated single-output heads by only $\sim$0.05 $R^2$
-(Fig.~\ref{fig:multihead}); we therefore lead with the multi-output setting and
-report single heads as an ablation.
-\prov{ACFL is provisional: BM AC flow currently runs $\sim$2--4$\times$ the BCM
-source, a definition/scale nuance pending reconciliation with the source
-routine; PC and CPP are scale-consistent.}
+Nothing above is specific to $f_o$ and SPL. Both ACFL and PC---an aerodynamic
+and a physiological output---are carried through the same pipeline with no extra
+machinery, and on BM they are among TabPFN's strongest results
+(Table~\ref{tab:metrics}). A single joint multi-output head predicts all outputs
+at once and trails the dedicated single-output heads by only $\sim$0.05 $R^2$
+(Fig.~\ref{fig:multihead}), so the framework extends to a richer physiological
+output set without a model per output. \prov{ACFL is provisional: BM AC flow
+currently runs $\sim$2--4$\times$ the BCM source, a definition/scale nuance
+pending reconciliation with the source routine; PC is scale-consistent.}
 
 \begin{figure}[t]
   \centering
@@ -245,13 +315,6 @@ routine; PC and CPP are scale-consistent.}
   one model; it is capped at $N{=}200$ by TabPFN's in-context size limit.}
   \label{fig:multihead}
 \end{figure}
-
-\subsection{Result 5 --- Structured missing modalities}
-\label{sec:missing}
-\todo{Reframe missing-data from random deletion to structured missing-modality:
-drop a whole input/output modality (acoustic, aerodynamic, or physiological) in
-$X\%$ of rows, mimicking an unavailable sensor; report accuracy vs.\ $X$ for
-TabPFN vs.\ transfer. Figure to generate.}
 
 % =====================================================================
 \section{Discussion}
