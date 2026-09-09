@@ -1,7 +1,7 @@
 """
 BM extended — Result 1 figure: metrics vs training size, TabPFN vs transfer.
 
-Per output (F0, SPL, ACFL, PC, CPP), plots BOTH R2 (top row) and normalized
+Per output (F0, SPL, ACFL, PC), plots BOTH R2 (top row) and normalized
 RMSE (bottom row) as a function of N, comparing:
   - TabPFN (single-output, no transfer)   [from bm_ext_tabpfn.json]
   - TransRF (best transfer)                [from bm_ext_transfer.json]
@@ -22,7 +22,10 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 results_dir = os.path.join(script_dir, 'results')
 figs_dir = os.path.join(script_dir, 'figs')
 
-TARGETS = ['F0', 'SPL', 'ACFL', 'PC', 'CPP']
+# CPP dropped per the 2026-09-09 supervisor feedback (low R2, limited
+# representativeness). The remaining four are exactly the outputs BM and TBCM
+# share, which is what makes the two targets' panels comparable.
+TARGETS = ['F0', 'SPL', 'ACFL', 'PC']
 GRID_MATCH = (10, 20, 50, 100, 200, 500)  # consistent with all other paper figures
 PROVISIONAL = {'ACFL'}   # flagged: BM ACFL definition pending Parra reconciliation
 
