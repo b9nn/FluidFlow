@@ -242,7 +242,12 @@ BCM prior is actively misleading at small $N$. BM phonates over a narrow
 $116$--$174$~Hz band, and at $N{=}10$ transfer predicts across roughly
 $50$--$230$~Hz, an image-level MAE of $46.5$~Hz---comparable to the entire range
 of the quantity being predicted. The prior does not merely fail to help; it
-drags the reconstruction off the model's own scale.
+drags the reconstruction off the model's own scale. TabPFN, given the same ten
+samples and no source at all, reaches an MAE of $5.9$~Hz, and $1.3$~Hz by
+$N{=}100$---an eight- to ten-fold margin, and the sharpest separation between
+the two methods anywhere in this study. The two targets therefore invert: the
+same source that made transfer the best method for TBCM $f_o$
+(Sec.~\ref{sec:metrics}) is, on BM, worse than having no source at all.
 
 \begin{figure}[t]
   \centering
