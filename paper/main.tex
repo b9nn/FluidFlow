@@ -49,9 +49,11 @@ baseline it must beat. We run that contest on two targets chosen to give
 opposite source--target alignments: the Triangular Body-Cover Model (TBCM), in
 the same lumped-element family as the source, and the finite-element
 Beam--Membrane (BM) model, structurally distant from it. Alignment decides the
-outcome. On TBCM the cheap source is a genuinely informative prior and transfer
-is competitive, taking $f_o$ outright at $N{=}50$; on BM the same prior is close
-to useless and TabPFN wins on every output by margins of up to $0.33$ $R^2$.
+outcome. On TBCM the cheap source is a genuinely informative prior: transfer
+beats TabPFN on all four outputs at $N{=}10$, by up to $0.80$ $R^2$, before
+TabPFN overtakes it between $N{=}20$ and $N{=}100$. On BM the same prior is
+worse than useless---transfer scores below a mean predictor on two outputs at
+$N{=}10$---and TabPFN wins every output at every training size.
 Because TabPFN needs no source model and no training, it is the safer default
 whenever a suitable source cannot be assumed. It reconstructs the
 $(a_{TA}\times a_{CT})$ activation map from as few as $N{=}10$ samples and
@@ -165,18 +167,31 @@ Alignment decides the contest, and it decides it in opposite directions on the
 two targets (Figs.~\ref{fig:metrics-tbcm} and \ref{fig:metrics-bm};
 Table~\ref{tab:metrics}).
 
-On TBCM the BCM source is a good prior and transfer converts it into real
-accuracy. At $N{=}50$ transfer lifts $f_o$ from $R^2=0.65$ target-only to
-$0.91$, and ACFL from $0.45$ to $0.83$---and on $f_o$ it edges out TabPFN
-($0.91$ vs.\ $0.90$), the one output where having a source model wins. TabPFN
-stays ahead on the three remaining outputs, by a wide margin on PC ($0.77$ vs.\
-$0.53$).
+On TBCM the source is a good prior, and at the smallest sample size it is
+decisive: transfer beats TabPFN on \emph{all four} outputs at $N{=}10$, by
+$0.38$ $R^2$ on $f_o$ ($0.71$ vs.\ $0.33$), $0.42$ on ACFL, and $0.80$ on SPL,
+where TabPFN is still worse than predicting the mean ($-0.46$). This is what a
+well-matched source model buys: with ten samples the target data alone cannot
+constrain the problem, and the prior does the work.
 
-On BM the same machinery has almost nothing to lean on. Transfer moves $f_o$
-from $0.67$ to only $0.70$ and ACFL from $0.53$ to $0.64$, while TabPFN reaches
-$0.91$ and $0.97$. The gap between the two targets is the point: transfer's
-advantage is not a property of the method but of the source it is given, whereas
-TabPFN's performance barely notices which target it is pointed at.
+The advantage is real but narrow, and it expires as data arrives. TabPFN
+overtakes transfer on SPL and PC by $N{=}20$, on ACFL by $N{=}50$, and on $f_o$
+by $N{=}100$; past the crossover it pulls steadily away, reaching $0.99$ on
+$f_o$ at $N{=}500$ against transfer's $0.98$, and $0.96$ on PC against $0.89$.
+Transfer's ceiling is set by how much the source and target actually share.
+
+On BM there is no crossover to find. TabPFN wins every output at every training
+size---24 of 24 comparisons---and the margins are largest exactly where transfer
+is supposed to help. At $N{=}10$ transfer scores $-0.84$ on PC and $-0.01$ on
+SPL, both worse than predicting the mean, while TabPFN reaches $0.21$ and
+$0.58$; at $N{=}50$ the ACFL gap is $0.64$ vs.\ $0.97$. The BCM prior is not
+merely uninformative for a finite-element model, it is misleading, and the
+adaptation budget is spent undoing it.
+
+The contrast between the two targets is the result: transfer's advantage is a
+property of the source it is handed, not of the method, and it survives only in
+the narrow low-$N$ window where a good source exists. TabPFN's behaviour barely
+depends on which target it is pointed at.
 
 \begin{figure}[t]
   \centering
@@ -337,11 +352,23 @@ pending reconciliation with the source routine; PC is scale-consistent.}
 \section{Discussion}
 \label{sec:discussion}
 The contest between a no-source pretrained surrogate and transfer learning is
-governed by source--target alignment: on the far finite-element domain the BCM
-prior is unhelpful and TabPFN dominates, whereas on closely aligned lumped
-models transfer remains competitive. Because TabPFN needs no source model or
-source data, it removes the per-domain pretraining and the dependence on a cheap
-analogue altogether.
+governed by source--target alignment, and the two targets bracket the outcome.
+Given an aligned source, transfer is not merely competitive but the better
+choice in the first handful of samples---on TBCM it wins every output at
+$N{=}10$---and is then overtaken once there is enough target data for the
+in-context fit to stand on its own. Given a poorly aligned source, that window
+never opens: on BM transfer loses every comparison, and at the smallest $N$ it
+falls below a mean predictor on two of four outputs.
+
+The practical consequence is asymmetric. Transfer's best case is bounded, brief,
+and conditional on a source model that must already exist and must happen to be
+close to the target; its worst case is worse than using no source at all, and
+whether one is in the best or the worst case is not knowable without doing the
+expensive simulations that would settle the question anyway. TabPFN has no such
+failure mode, needs no source model or source data, and removes the per-domain
+pretraining entirely. It is the safer default; transfer is the specialized tool
+for the case where a known-aligned source is in hand and the simulation budget
+is in the tens.
 
 \paragraph{Toward the inverse problem (outlook).} The forward setting predicts
 outputs from pressure and activations; the \emph{inverse} setting estimates
