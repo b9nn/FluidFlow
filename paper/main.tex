@@ -45,16 +45,18 @@ accuracy collapses when only a handful of simulations are available---the
 low-sample regime that matters in practice. We ask whether a pretrained tabular
 foundation model, TabPFN, is an effective low-$N$ surrogate for these models,
 taking purpose-built transfer learning from a cheap source model as the strong
-baseline it must beat. Across vocal-fold models of increasing structural
-distance from the source---most importantly the finite-element Beam--Membrane
-(BM) model---TabPFN matches or beats the transfer baseline at every training
-size, with the largest margins at low $N$, on both accuracy ($R^2$) and error
-(normalized RMSE), while requiring no source model and no training. Performance
-is governed by source--target alignment: on the far, finite-element domain the
-cheap source is a poor prior and TabPFN wins outright. It reconstructs the full
-$(a_{CT}\times a_{TA})$ activation map from as few as $N{=}10$ samples and
-extends naturally from $F_0$/SPL to physiological outputs (collision pressure,
-AC flow, CPP) through a single multi-output head.
+baseline it must beat. We run that contest on two targets chosen to give
+opposite source--target alignments: the Triangular Body-Cover Model (TBCM), in
+the same lumped-element family as the source, and the finite-element
+Beam--Membrane (BM) model, structurally distant from it. Alignment decides the
+outcome. On TBCM the cheap source is a genuinely informative prior and transfer
+is competitive, taking $f_o$ outright at $N{=}50$; on BM the same prior is close
+to useless and TabPFN wins on every output by margins of up to $0.33$ $R^2$.
+Because TabPFN needs no source model and no training, it is the safer default
+whenever a suitable source cannot be assumed. It reconstructs the
+$(a_{TA}\times a_{CT})$ activation map from as few as $N{=}10$ samples and
+extends from $f_o$/SPL to physiological outputs (AC flow, collision pressure)
+through a single multi-output head.
 \end{abstract}
 
 % =====================================================================
@@ -93,20 +95,30 @@ variable that decides the contest: source--target alignment.
 \label{sec:models}
 All models share inputs (muscle activations $a_{CT}$, $a_{TA}$, lateral
 cricoarytenoid $a_{LCA}$, and subglottal pressure $P_s$) and the base outputs
-$F_0$ and SPL; the richer outputs (Sec.~\ref{sec:richer}) are added for the
-target.
+$f_o$ and SPL; the richer outputs (Sec.~\ref{sec:richer}) are carried by
+both targets.
 \begin{itemize}
-  \item \textbf{Beam--Membrane (BM)} --- \emph{main case.} A finite-element /
-  continuum model; the expensive, structurally distinct target. It is the
-  \emph{far} domain relative to the BCM source, where the low-$N$ question is
-  sharpest. \num{4647} phonating samples (filtered $\mathrm{ACFL}>30$).
-  \item \textbf{Triangular Body-Cover Model (TBCM)} --- \emph{secondary case.}
-  Lumped-element, same family as BCM; sampled on a $40\times40$
-  $(a_{CT}\times a_{TA})$ grid, providing real ODE ground-truth activation maps
-  (Sec.~\ref{sec:maps}).
+  \item \textbf{Triangular Body-Cover Model (TBCM)} --- the \emph{near}
+  target. Lumped-element, same family as BCM, so the source is a well-aligned
+  prior. Sampled on a $40\times40$ $(a_{CT}\times a_{TA})$ grid crossed with
+  31 lung pressures and $a_{LCA}\in\{0.4,0.6\}$, giving \num{80751}
+  phonating samples and---because it is gridded---real ODE ground-truth
+  activation maps (Sec.~\ref{sec:maps}).
+  \item \textbf{Beam--Membrane (BM)} --- the \emph{far} target. A
+  finite-element / continuum model, structurally distinct from the source, and
+  the expensive one. Sampled at \num{5000} random (Latin-hypercube) points
+  rather than on a grid, of which \num{4647} phonate (filtered
+  $\mathrm{ACFL}>30$); it therefore has no ground-truth activation grid, and
+  its maps use a dense full-data reference instead (Sec.~\ref{sec:maps}).
   \item \textbf{Body-Cover Model (BCM)} --- the cheap \emph{source} model
   (\num{360000} samples) for all transfer learning.
 \end{itemize}
+The two targets are not sampled over the same input ranges: BM spans
+$P_s\in[600,1000]$~Pa and $a_{LCA}\in[0.50,1.00]$, TBCM
+$P_s\in[428,2163]$~Pa and $a_{LCA}\in\{0.40,0.60\}$. Each is therefore its
+own regression problem, and the paired figures should be read as two instances
+of the same contest rather than as a like-for-like comparison of the two
+physical models.
 \todo{add model equations / refs; cite Parra TBCM and BM solver}
 
 \subsection{Low-$N$ regression strategies}
@@ -129,7 +141,7 @@ the range-normalized RMSE,
   \mathrm{nRMSE} = \frac{\sqrt{\tfrac{1}{n}\sum_i (y_i-\hat y_i)^2}}
                         {\max_i y_i - \min_i y_i},
 \end{equation}
-rather than MAPE, because SPL is negative and collision pressure / CPP cross
+rather than MAPE, because SPL is negative and collision pressure crosses
 zero, making MAPE ill-defined.
 
 % =====================================================================
