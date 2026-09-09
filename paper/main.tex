@@ -215,8 +215,9 @@ depends on which target it is pointed at.
 \begin{table}[t]
   \centering
   \caption{$R^2$ at $N{=}50$ on both targets (mean over 5 seeds). Best per row
-  in bold. Transfer is competitive---and on TBCM $f_o$ best---only where the
-  source is aligned; on BM it barely improves on using no source at all.}
+  in bold. $N{=}50$ sits past most of the TBCM crossover, so it understates
+  transfer's low-$N$ advantage there---at $N{=}10$ transfer leads all four TBCM
+  outputs (Fig.~\ref{fig:metrics-tbcm}). On BM it leads none, at any $N$.}
   \label{tab:metrics}
   \begin{tabular}{llccc}
     \toprule
@@ -383,9 +384,14 @@ exploratory section vs.\ second paper.}
 \section{Conclusion}
 \label{sec:conclusion}
 A pretrained tabular transformer is a practical, no-source, no-train low-$N$
-surrogate for expensive vocal-fold models---competitive with, and on far domains
-better than, purpose-built transfer learning, and extending naturally to
-physiological outputs.
+surrogate for expensive vocal-fold models. Purpose-built transfer beats it only
+in a narrow window---the first few tens of samples, and only when the cheap
+source happens to be well aligned with the target. Outside that window, and
+everywhere on a structurally distant target, the no-source model is better,
+sometimes by an order of magnitude in reconstruction error. Since alignment
+cannot be established without the simulations one is trying to avoid, the
+no-source route is the safer default, and it extends to physiological outputs
+without additional machinery.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
