@@ -92,7 +92,7 @@ def main():
             ax.set_xscale('log')
             ax.grid(True, which='both', alpha=0.25)
             if row == 0:
-                title = target + ('  (ACFL provisional*)' if target in PROVISIONAL else '')
+                title = target + ('  (provisional*)' if target in PROVISIONAL else '')
                 ax.set_title(title, fontweight='bold')
                 ax.axhline(0, color='#000', lw=0.6, alpha=0.4)
                 ax.set_ylim(top=1.03)
