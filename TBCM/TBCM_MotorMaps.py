@@ -48,7 +48,10 @@ TARGETS = ['F0', 'SPL']
 TABPFN_MAX_TRAIN = 1000
 
 # Iso-output contour levels (JASA-style). F0 adapted to TBCM 80-400 Hz range.
-LEVELS = {'F0': [100, 150, 200, 250, 300, 350], 'SPL': [70, 80, 90, 100]}
+# SPL levels follow the JASA-export convention (93-132 dB on this slice). They
+# were [70, 80, 90, 100] when this script read dataset_TBCM.csv, whose SPL is
+# shifted -30 dB; see load_tbcm().
+LEVELS = {'F0': [100, 150, 200, 250, 300, 350], 'SPL': [100, 110, 120, 130]}
 CMAPS = {'F0': 'viridis', 'SPL': 'magma'}
 UNITS = {'F0': 'Hz', 'SPL': 'dB'}
 
@@ -75,9 +78,25 @@ def get_model_params(n_samples):
 
 
 # ==================== DATA ====================
+LCA_SLICE = 0.6   # dataset_TBCM.csv is exactly this slice of the JASA export
+
+
 def load_tbcm():
-    p = os.path.join(script_dir, 'dataset_TBCM.csv')
-    df = pd.read_csv(p, index_col=0)
+    """TBCM at a_LCA = 0.6, read from the JASA export.
+
+    Was dataset_TBCM.csv. Verified 2026-09-09 that the two are the same rows:
+    merging dataset_TBCM against the a_LCA=0.6 slice of dataset_JASA on
+    (a_CT, a_TA, PL) matches all 43,102 rows, with F0 agreeing to 5e-8 and Ps
+    to 5e-7. The one difference is SPL, which dataset_TBCM.csv carries shifted
+    by exactly -30 dB. We read the JASA export so that TBCM has a single source
+    of truth and its SPL is on the same convention as the BCM source (79-137 dB)
+    and as the extended-output results; see docs/DECISIONS.md 2026-09-09.
+    F0 maps are bit-for-bit unaffected; SPL maps shift by +30 dB.
+    """
+    base = os.path.join(script_dir, '..', 'JASA', 'dataset_JASA')
+    p = base + '.parquet'
+    df = pd.read_parquet(p) if os.path.exists(p) else pd.read_csv(base + '.csv')
+    df = df[np.isclose(df['a_LCA'], LCA_SLICE)]
     return df.dropna(subset=TARGETS).reset_index(drop=True)
 
 
