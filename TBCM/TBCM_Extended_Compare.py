@@ -7,7 +7,8 @@ same N grid, same styling).
 
 Per output (F0, SPL, ACFL, PC), plots BOTH R2 (top row) and normalized RMSE
 (bottom row) as a function of N, comparing:
-  - TabPFN (single-output, no transfer)   [from tbcm_ext_tabpfn.json]
+  - TabPFN joint multi-output head (primary)  [from tbcm_ext_tabpfn.json]
+  - TabPFN single-output heads (ablation)      [from tbcm_ext_tabpfn.json]
   - TransRF (best transfer)                [from tbcm_ext_transfer.json]
   - Target-only RF (no-transfer baseline)  [faint, context]
 with mean +/- std bands over seeds.
@@ -32,7 +33,10 @@ TARGETS = ['F0', 'SPL', 'ACFL', 'PC']
 GRID_MATCH = (10, 20, 50, 100, 200, 500)  # consistent with all other paper figures
 
 STYLE = {
-    'TabPFN':  dict(color='#d97706', marker='o', ls='-', lw=2.6, ms=7, label='TabPFN (no transfer)'),
+    'TabPFN':  dict(color='#d97706', marker='o', ls='-', lw=2.6, ms=7,
+                    label='TabPFN (multi-output head, no transfer)'),
+    'TabPFNs': dict(color='#d97706', marker='^', ls='--', lw=1.5, ms=5, alpha=0.55,
+                    label='TabPFN (single heads, ablation)'),
     'TransRF': dict(color='#1e293b', marker='s', ls='-', lw=2.2, ms=6, label='TransRF (best transfer)'),
     'Target':  dict(color='#94a3b8', marker='x', ls=':', lw=1.5, ms=6, label='Target-only RF'),
 }
@@ -48,8 +52,14 @@ def load_tabpfn():
         return json.load(f)
 
 
-def tabpfn_curve(tab, target, metric):
-    block = tab['single'][target]
+def tabpfn_curve(tab, target, metric, kind='multihead'):
+    """Curve for one TabPFN head configuration.
+
+    'multihead' is the primary result; it stops at N=200 because the joint head
+    stacks one block per output and four blocks of 500 would exceed TabPFN's
+    1000-row in-context limit. 'single' is the ablation and runs the full grid.
+    """
+    block = tab[kind][target]
     ns = sorted(int(k) for k in block if k.isdigit() and int(k) in GRID_MATCH)
     mean = [float(np.mean(block[str(n)][metric])) for n in ns]
     std = [float(np.std(block[str(n)][metric])) for n in ns]
@@ -77,12 +87,16 @@ def main():
     for col, target in enumerate(TARGETS):
         for row, metric in enumerate(('r2', 'nrmse')):
             ax = axes[row, col]
-            # TabPFN
-            ns, m, s = tabpfn_curve(tab, target, metric)
+            # TabPFN multi-output head (primary), then single heads (ablation)
+            ns, m, s = tabpfn_curve(tab, target, metric, 'multihead')
             st = STYLE['TabPFN']
             ax.fill_between(ns, m - s, m + s, color=st['color'], alpha=0.15)
             ax.plot(ns, m, **{k: v for k, v in st.items() if k != 'label'},
                     label=st['label'], zorder=5)
+            ns_s, m_s, _ = tabpfn_curve(tab, target, metric, 'single')
+            st = STYLE['TabPFNs']
+            ax.plot(ns_s, m_s, **{k: v for k, v in st.items() if k != 'label'},
+                    label=st['label'], zorder=4)
             # TransRF + target-only
             for method, key in (('transrf', 'TransRF'), ('target_only', 'Target')):
                 ns2, m2, s2 = transfer_curve(tr, target, method, metric)
@@ -102,8 +116,12 @@ def main():
             if col == 0:
                 ax.set_ylabel('R²' if row == 0 else 'normalized RMSE')
 
-    axes[0, 0].legend(loc='lower right', framealpha=0.95)
-    fig.suptitle('BCM→TBCM: TabPFN vs transfer — accuracy (R²) and error (nRMSE) vs training size',
+    # Four entries no longer fit inside a panel; one shared legend below.
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='lower center', ncol=4,
+               bbox_to_anchor=(0.5, -0.045), framealpha=0.95, fontsize=13)
+    fig.suptitle('BCM→TBCM: TabPFN vs transfer — accuracy (R²) and error (nRMSE) vs training size\n'
+                 'TabPFN shown as the joint multi-output head; single heads dashed as ablation',
                  fontweight='bold', fontsize=17, y=1.0)
     fig.tight_layout()
     os.makedirs(figs_dir, exist_ok=True)
