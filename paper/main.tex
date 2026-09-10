@@ -156,10 +156,10 @@ both TBCM and BM gives us two source--target contexts for that contest.
 BCM$\to$TBCM is well aligned---same lumped-element family, so the source is a
 genuinely informative prior. BCM$\to$BM is not: the target is a finite-element
 continuum model, and the source has little to say about it. Sec.~\ref{sec:metrics}
-runs the contest on scalar error metrics, Sec.~\ref{sec:maps} runs it on the
-reconstructed motor-control space, and Sec.~\ref{sec:runtime} asks what each
-method costs. Throughout we use four outputs---$f_o$, SPL, ACFL and PC. CPP is
-dropped: no method reaches $R^2>0.6$ on it at any $N$, so it separates nothing.
+runs the contest on scalar error metrics and Sec.~\ref{sec:maps} runs it on the
+reconstructed motor-control space. Throughout we use four outputs---$f_o$, SPL,
+ACFL and PC. CPP is dropped: no method reaches $R^2>0.6$ on it at any $N$, so it
+separates nothing.
 
 \subsection{Accuracy and error versus training size}
 \label{sec:metrics}
@@ -307,27 +307,6 @@ same source that made transfer the best method for TBCM $f_o$
   \end{tabular}
 \end{table}
 
-\subsection{Runtime: adaptation versus inference}
-\label{sec:runtime}
-A surrogate must be practical, not only accurate. We separate the one-time
-per-domain pretraining from the per-task adaptation and inference
-(Fig.~\ref{fig:runtime}). TransRF pays a \SI{279}{\second} one-time source-RF
-build, then \SI{5.0}{\second} adaptation and \SI{1.9}{\second} inference per
-task; TabPFN needs \emph{no} per-domain pretraining and no source data. The
-asymmetry compounds with the previous two subsections: on BM, transfer pays that
-pretraining cost for a prior that then fails to help.
-\todo{add network-free local-TabPFN inference bar once license-gated weights are
-cached; current cloud inference includes network round-trip.}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.8\linewidth]{bm_ext_runtime.png}
-  \caption{Per-task runtime at $N{=}200$: adaptation vs.\ inference.
-  TransRF's source-RF pretraining (\SI{279}{\second}) is paid once. TabPFN cloud
-  inference includes network round-trip.}
-  \label{fig:runtime}
-\end{figure}
-
 \paragraph{Beyond $f_o$ and SPL.}
 \label{sec:richer}
 Nothing above is specific to $f_o$ and SPL. Both ACFL and PC---an aerodynamic
@@ -367,7 +346,8 @@ close to the target; its worst case is worse than using no source at all, and
 whether one is in the best or the worst case is not knowable without doing the
 expensive simulations that would settle the question anyway. TabPFN has no such
 failure mode, needs no source model or source data, and removes the per-domain
-pretraining entirely. It is the safer default; transfer is the specialized tool
+pretraining entirely---a cost transfer pays up front, before it is known whether
+the prior it buys will help. It is the safer default; transfer is the specialized tool
 for the case where a known-aligned source is in hand and the simulation budget
 is in the tens.
 
