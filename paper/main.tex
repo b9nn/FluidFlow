@@ -3,6 +3,9 @@
 % Draft skeleton. Portable article class (switch to REVTeX/JASA later).
 % Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
 % Figures live in sibling result folders; see \graphicspath below.
+% The leading {figs/} is for Overleaf, which cannot reach outside its project
+% root -- upload the six figures into a figs/ folder there. In the repo that
+% directory does not exist, so LaTeX falls through to the sibling folders.
 % =====================================================================
 \documentclass[11pt]{article}
 
@@ -15,7 +18,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{../Beam_Membrane/figs/}{../TBCM/figs/}{../JASA/figs/}}
+\graphicspath{{figs/}{../Beam_Membrane/figs/}{../TBCM/figs/}{../JASA/figs/}}
 
 % Provisional / TODO markers (toggle \draftmode to hide)
 \newif\ifdraftmode \draftmodetrue
