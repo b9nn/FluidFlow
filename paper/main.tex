@@ -49,11 +49,12 @@ baseline it must beat. We run that contest on two targets chosen to give
 opposite source--target alignments: the Triangular Body-Cover Model (TBCM), in
 the same lumped-element family as the source, and the finite-element
 Beam--Membrane (BM) model, structurally distant from it. Alignment decides the
-outcome. On TBCM the cheap source is a genuinely informative prior: transfer
-beats TabPFN on all four outputs at $N{=}10$, by up to $0.80$ $R^2$, before
-TabPFN overtakes it between $N{=}20$ and $N{=}100$. On BM the same prior is
-worse than useless---transfer scores below a mean predictor on two outputs at
-$N{=}10$---and TabPFN wins every output at every training size.
+outcome---not by deciding whether a cheap source helps, but for how long. On
+TBCM the source is a genuinely informative prior: transfer beats TabPFN on all
+four outputs at $N{=}10$, by up to $0.76$ $R^2$, and holds $f_o$ through
+$N{=}50$ before being overtaken. On BM that window shrinks to a single
+comparison---$f_o$ at $N{=}10$---out of twenty, and transfer scores below a mean
+predictor on two outputs there while TabPFN does not.
 Because TabPFN needs no source model and no training, it is the safer default
 whenever a suitable source cannot be assumed. It reconstructs the
 $(a_{TA}\times a_{CT})$ activation map from as few as $N{=}10$ samples and
@@ -126,9 +127,14 @@ physical models.
 \subsection{Low-$N$ regression strategies}
 \label{sec:strategies}
 \paragraph{TabPFN (no source).} A pretrained tabular transformer applied with
-per-output standardization. We evaluate single-output heads and a stacked
-\emph{multi-output} head (Sec.~\ref{sec:richer}). No training is performed
-beyond the in-context fit.
+per-output standardization. We lead with a stacked \emph{multi-output} head,
+which z-scores each output, stacks them into one column and tags each block with
+a one-hot output identifier, so one regressor delivers all four outputs; the
+dedicated single-output heads are reported as an ablation
+(Sec.~\ref{sec:richer}). No training is performed beyond the in-context fit.
+Because the joint head stacks one block per output, four blocks of $N{=}500$
+exceed TabPFN's \num{1000}-row in-context limit, so the multi-output curves stop
+at $N{=}200$ and the ablation carries the largest training size.
 
 \paragraph{TransRF (transfer).} A BCM-source random forest combined with
 residual-correction and feature-augmentation sub-models, fused by non-negative
@@ -169,29 +175,32 @@ Table~\ref{tab:metrics}).
 
 On TBCM the source is a good prior, and at the smallest sample size it is
 decisive: transfer beats TabPFN on \emph{all four} outputs at $N{=}10$, by
-$0.38$ $R^2$ on $f_o$ ($0.71$ vs.\ $0.33$), $0.42$ on ACFL, and $0.80$ on SPL,
-where TabPFN is still worse than predicting the mean ($-0.46$). This is what a
-well-matched source model buys: with ten samples the target data alone cannot
-constrain the problem, and the prior does the work.
+$0.73$ $R^2$ on $f_o$ and $0.76$ on ACFL---where the joint head has not yet left
+zero ($-0.03$ and $-0.01$)---and by $0.30$ on SPL and $0.25$ on PC. This is what
+a well-matched source model buys. With ten samples the target data cannot
+constrain the problem at all, and the prior does the work.
 
-The advantage is real but narrow, and it expires as data arrives. TabPFN
-overtakes transfer on SPL and PC by $N{=}20$, on ACFL by $N{=}50$, and on $f_o$
-by $N{=}100$; past the crossover it pulls steadily away, reaching $0.99$ on
-$f_o$ at $N{=}500$ against transfer's $0.98$, and $0.96$ on PC against $0.89$.
-Transfer's ceiling is set by how much the source and target actually share.
+The advantage is real but it expires, and how fast depends on the output. TabPFN
+overtakes transfer on SPL and PC by $N{=}20$ and on ACFL by $N{=}50$, but
+transfer holds $f_o$ through $N{=}50$ ($0.91$ vs.\ $0.90$) and only concedes it
+at $N{=}100$. Past each crossover TabPFN pulls steadily away, reaching $0.98$ on
+$f_o$ and $0.94$ on PC by $N{=}200$ against transfer's $0.95$ and $0.76$.
+Transfer's ceiling is set by how much source and target actually share.
 
-On BM there is no crossover to find. TabPFN wins every output at every training
-size---24 of 24 comparisons---and the margins are largest exactly where transfer
-is supposed to help. At $N{=}10$ transfer scores $-0.84$ on PC and $-0.01$ on
-SPL, both worse than predicting the mean, while TabPFN reaches $0.21$ and
-$0.58$; at $N{=}50$ the ACFL gap is $0.64$ vs.\ $0.97$. The BCM prior is not
-merely uninformative for a finite-element model, it is misleading, and the
-adaptation budget is spent undoing it.
+On BM the same window barely opens. Transfer wins one comparison out of
+twenty---$f_o$ at $N{=}10$ ($0.53$ vs.\ $0.26$)---and loses everywhere else. At
+that same $N{=}10$ it scores $-0.84$ on PC and $-0.01$ on SPL, both worse than
+predicting the mean, while TabPFN sits at $0.23$ and $0.25$; by $N{=}50$ the
+ACFL gap is $0.64$ vs.\ $0.94$. The BCM prior is not merely uninformative for a
+finite-element model, it is misleading, and the adaptation budget is spent
+undoing it.
 
-The contrast between the two targets is the result: transfer's advantage is a
-property of the source it is handed, not of the method, and it survives only in
-the narrow low-$N$ window where a good source exists. TabPFN's behaviour barely
-depends on which target it is pointed at.
+The contrast between the two targets is the result, and it is a contrast of
+\emph{duration} rather than of kind. Both targets give transfer a low-$N$ regime
+where the prior beats having no prior; alignment decides how long that regime
+lasts---through $N{=}50$ on $f_o$ for the well-matched source, a single point at
+$N{=}10$ for the mismatched one. TabPFN's behaviour barely depends on which
+target it is pointed at.
 
 \begin{figure}[t]
   \centering
@@ -215,23 +224,24 @@ depends on which target it is pointed at.
 \begin{table}[t]
   \centering
   \caption{$R^2$ at $N{=}50$ on both targets (mean over 5 seeds). Best per row
-  in bold. $N{=}50$ sits past most of the TBCM crossover, so it understates
-  transfer's low-$N$ advantage there---at $N{=}10$ transfer leads all four TBCM
-  outputs (Fig.~\ref{fig:metrics-tbcm}). On BM it leads none, at any $N$.}
+  in bold; TabPFN is the joint multi-output head. $N{=}50$ sits past most of
+  the TBCM crossover, so it understates transfer's low-$N$ advantage---at
+  $N{=}10$ transfer leads all four TBCM outputs (Fig.~\ref{fig:metrics-tbcm}).
+  On BM its only lead at any $N$ is $f_o$ at $N{=}10$.}
   \label{tab:metrics}
   \begin{tabular}{llccc}
     \toprule
     Target & Output & Target-only & Transfer & TabPFN \\
     \midrule
     TBCM  & $f_o$          & 0.65 & \textbf{0.91} & 0.90 \\
-          & SPL            & 0.36 & 0.53 & \textbf{0.64} \\
-          & \prov{ACFL}    & 0.45 & 0.83 & \textbf{0.84} \\
-          & PC             & 0.43 & 0.53 & \textbf{0.77} \\
+          & SPL            & 0.36 & 0.53 & \textbf{0.63} \\
+          & \prov{ACFL}    & 0.45 & \textbf{0.83} & \textbf{0.83} \\
+          & PC             & 0.43 & 0.53 & \textbf{0.78} \\
     \midrule
-    BM    & $f_o$          & 0.67 & 0.70 & \textbf{0.91} \\
-          & SPL            & 0.47 & 0.53 & \textbf{0.82} \\
-          & \prov{ACFL}    & 0.53 & 0.64 & \textbf{0.97} \\
-          & PC             & 0.41 & 0.47 & \textbf{0.76} \\
+    BM    & $f_o$          & 0.67 & 0.70 & \textbf{0.92} \\
+          & SPL            & 0.47 & 0.53 & \textbf{0.83} \\
+          & \prov{ACFL}    & 0.53 & 0.64 & \textbf{0.94} \\
+          & PC             & 0.41 & 0.47 & \textbf{0.79} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -264,6 +274,8 @@ $N{=}100$---an eight- to ten-fold margin, and the sharpest separation between
 the two methods anywhere in this study. The two targets therefore invert: the
 same source that made transfer the best method for TBCM $f_o$
 (Sec.~\ref{sec:metrics}) is, on BM, worse than having no source at all.
+The maps predict $f_o$ and SPL only, so they use dedicated single-output
+regressors rather than the four-output joint head of Sec.~\ref{sec:metrics}.
 
 \begin{figure}[t]
   \centering
@@ -315,16 +327,35 @@ machinery, and on BM they are among TabPFN's strongest results
 (Table~\ref{tab:metrics}). A single joint multi-output head predicts all outputs
 at once and trails the dedicated single-output heads by only $\sim$0.05 $R^2$
 (Fig.~\ref{fig:multihead}), so the framework extends to a richer physiological
-output set without a model per output. \prov{ACFL is provisional: BM AC flow
+output set without a model per output. The exception is the very low-$N$ end,
+where sharing one context across four stacked outputs costs more than it saves:
+at $N{=}10$ the joint head trails the singles by $0.08$ on TBCM and $0.28$ on
+BM, which is why the ablation curves in Figs.~\ref{fig:metrics-tbcm} and
+\ref{fig:metrics-bm} sit above the primary ones at the left edge. \prov{ACFL is provisional: BM AC flow
 currently runs $\sim$2--4$\times$ the BCM source, a definition/scale nuance
 pending reconciliation with the source routine; PC is scale-consistent.}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.85\linewidth]{bm_ext_multihead_vs_single.png}
-  \caption{Single-output vs.\ joint multi-output TabPFN on BM ($R^2$ vs.\ $N$).
-  The multi-head trails the singles marginally while delivering all outputs from
-  one model; it is capped at $N{=}200$ by TabPFN's in-context size limit.}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{tbcm_ext_multihead_vs_single.png}
+    \caption{TBCM}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{bm_ext_multihead_vs_single.png}
+    \caption{BM}
+  \end{subfigure}
+  \caption{Ablation: dedicated single-output TabPFN heads vs.\ the joint
+  multi-output head ($R^2$ vs.\ $N$), on both targets. From $N{=}50$ upward the
+  two are within $0.005$ $R^2$ on average, so one model delivering all four
+  outputs costs essentially nothing; below that the joint head pays for sharing
+  one context across four stacked outputs. It is capped at $N{=}200$ by TabPFN's
+  in-context size limit.}
   \label{fig:multihead}
 \end{figure}
 
@@ -364,11 +395,11 @@ exploratory section vs.\ second paper.}
 \section{Conclusion}
 \label{sec:conclusion}
 A pretrained tabular transformer is a practical, no-source, no-train low-$N$
-surrogate for expensive vocal-fold models. Purpose-built transfer beats it only
-in a narrow window---the first few tens of samples, and only when the cheap
-source happens to be well aligned with the target. Outside that window, and
-everywhere on a structurally distant target, the no-source model is better,
-sometimes by an order of magnitude in reconstruction error. Since alignment
+surrogate for expensive vocal-fold models. Purpose-built transfer beats it in a
+window at the very low-$N$ end, and how wide that window is depends on the
+source: through $N{=}50$ on a well-matched target, a single comparison out of
+twenty on a structurally distant one. Outside it the no-source model is better,
+on the far target by an order of magnitude in reconstruction error. Since alignment
 cannot be established without the simulations one is trying to avoid, the
 no-source route is the safer default, and it extends to physiological outputs
 without additional machinery.
