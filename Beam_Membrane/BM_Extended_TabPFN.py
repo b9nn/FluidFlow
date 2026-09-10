@@ -33,7 +33,11 @@ from tabpfn_client import TabPFNRegressor
 script_dir = os.path.dirname(os.path.abspath(__file__))
 
 FEATURES = ['a_CT', 'a_TA', 'a_LCA', 'PS']
-TARGETS = ['F0', 'SPL', 'ACFL', 'PC', 'CPP']
+# CPP dropped per the 2026-09-09 supervisor feedback. This matters more for the
+# multi-head than for the singles: the joint head stacks one block per output, so
+# what is in the stack changes the result. TBCM stacks these same four, which is
+# what makes the two targets' multi-head numbers comparable.
+TARGETS = ['F0', 'SPL', 'ACFL', 'PC']
 # Plotted grid matches the rest of the paper's comparison figures (GRID_MATCH
 # in TBCM/Female/BM showcases). Single-output TabPFN runs the full grid; the
 # multi-head stacks 5xN rows so it is capped at N<=200 (5x200 = TabPFN's 1000-row
