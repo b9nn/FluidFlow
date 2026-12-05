@@ -459,3 +459,26 @@ not in the paper. What was genuinely missing is a **BM** motor map, which is now
 **Decision:** Treat the claim as unsupported and leave it out of Draft 5 (Draft 4 had already dropped it).
 **Why:** `_joint_head` standardises Y with a single `StandardScaler` over the whole output block, but `StandardScaler` standardises each column independently, so the "joint" head is mathematically identical to the "single" head. `results/bm_tabpfn_single_vs_joint.json` confirms it: the two are bit-for-bit equal and the recorded `mean_gap_single_minus_joint` is exactly 0.0. A real joint-head test needs a genuinely multi-output estimator, which `TabPFNRegressor` is not.
 **Where it shows up:** `Beam_Membrane/BM_TabPFN_SingleVsJoint.py`, `Beam_Membrane/results/bm_tabpfn_single_vs_joint.json`.
+
+## 2026-12-05 — All branches merged into `main`; repo reorganized for sharing with the group
+
+**Context:** Jesús asked for a repository with the scripts behind the manuscript's figures and tables plus the datasets. Work was spread across `main`, PR #2, Callum's `cc/transrf-vs-tabpfn-fair` and `dev`, and the overnight reply run in Ben's Downloads folder. Jesús confirmed on 2026-12-05 that the BCM source should be the `a_LCA = 0.6` rows, and that TBCM Fig. 5 is the `P_L = 1000 Pa` slice.
+**Decision:**
+- PR #2 and Callum's branch (which contains `dev`) merged into `main`. In `TBCM_MotorMaps.py` and the map figures, main's `P_L = 1000` version won.
+- The repo was made private, and the datasets are no longer committed: they live gitignored in `data/` and Ben shares them directly. Earlier commits still contain the old copies.
+- The datasets moved to `data/` and were renamed:
+  - `data_binary.parquet` → `bcm_source.parquet`
+  - `JASA/dataset_JASA.parquet` → `tbcm_target.parquet` (newly tracked)
+  - `dataset_BM_extended.csv` → `bm_target.csv`
+  - older files → `data/extras/`
+- The overnight `a_LCA = 0.6` scripts were ported into `pipeline/` with only their paths changed: `rerun06` became `lca06_*` and `maps06` became `maps_*`. `paper_methods.py` moved there too.
+- Old experiment folders moved, with their structure intact, under `exploratory/`, with a data-copy helper and a `paper_methods` shim. The MATLAB BM generator moved to `matlab/bm/`.
+**Why:**
+- One obvious place for "how the paper's numbers are made", without rewriting ~100 exploratory scripts.
+- Verified on 2026-12-05:
+  - Step 1's source predictions match the overnight run exactly (max difference 0.0).
+  - Step 2's first 5 of 18 progress lines are identical. The full rerun was then stopped by the machine running low on memory.
+  - The table and figure scripts reproduce the overnight Table II cells and Table III (identical JSON).
+  - The committed `pipeline/results/` files are the overnight run's outputs, made by the same code.
+**Not done:** the October learning-curve/TabPFN/Frozen-NN scripts aren't in the repo (Callum). The README lists them as pending rather than pointing at the August scripts, which use a different source and inputs.
+

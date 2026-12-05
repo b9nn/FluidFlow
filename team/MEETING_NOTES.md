@@ -16,6 +16,22 @@ Format per entry:
 
 ---
 
+## 2026-12-05 — Ben solo (repo merged + reorganized for the group; Jesús's answers)
+
+**Decisions:**
+- Every branch merged into `main` (PR #2; Callum's `cc/transrf-vs-tabpfn-fair`, which includes `dev`). Ben approved merging Callum's branch. Conflicts are listed in `docs/DECISIONS.md` (2026-12-05).
+- Repo reorganized: `data/`, `pipeline/`, `matlab/bm/`, `exploratory/` (old folders unchanged inside). Callum's scripts now live under `exploratory/Beam_Membrane/` and `exploratory/TBCM/`; `paper_methods.py` is in `pipeline/`, with a shim so old imports still work.
+- The BCM source is `a_LCA = 0.6` (Jesús). The overnight `a_LCA = 0.6` reruns are now `pipeline/`.
+
+**Action items:**
+- **Callum:** push the October scripts and results behind the learning curves (Figs. 3–4), the TabPFN joint and independent columns, Table III's TabPFN column, and the "Frozen NN" column (layer-freezing code, or confirm it was the NN blend). Please also pull `main` before your next change: your files moved.
+- **Ben:** reply to Jesús with the BM sampling ranges and the BM P_C answer (see the 2026-12-05 chat), then share the repo.
+
+**Blockers:**
+- Frozen NN and TabPFN numbers aren't reproducible from the repo until Callum's scripts land.
+
+---
+
 ## 2026-09-09 — Ben solo (supervisor Results-restructure feedback; TBCM/JASA dataset identity)
 
 **Attendees:** ben
