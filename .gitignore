@@ -45,3 +45,8 @@ VocalFoldRegression/Beam+Membrane_ForSean/
 *.log
 
 test.py
+# --- LATEX BUILD ARTIFACTS ---
+*.aux
+*.log
+*.out
+*.synctex.gz
