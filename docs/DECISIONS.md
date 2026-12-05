@@ -286,3 +286,140 @@ The boundary now is "alignment quality vs how much it helps transfer keep up at 
 **Verification:** all 53 tracked non-archive scripts byte-compile; an AST pass reports zero undefined module-level names; no absolute user paths remain in tracked non-archive files; `dataset_analysis.py` was run from the repo root as a smoke test (it could not run from there before).
 
 **Not done:** stale remote branches (`cc-dev`, `dev`, `cc/transrf-vs-tabpfn-fair`) left in place — pruning them is Callum-affecting and was declined. `team/` and `docs/superpowers/` stay tracked (coworkers are same-team).
+
+---
+
+## 2026-09-09 — `dataset_JASA` is TBCM data; Results restructured around two source–target contexts
+
+**Context:** Supervisor feedback on the Results section asked to reorganize it
+around two analyses (transfer vs TabPFN) made symmetric across both targets, and
+noted that most of the draft was developed on BM with the TBCM counterparts
+missing. Their read was that we already have all the data and only need to
+upload it. That turned out to be mostly right, for a reason nobody had written
+down.
+
+**Decision:** Six calls, in dependency order.
+
+1. **`JASA/dataset_JASA.csv` is the TBCM model with rich outputs.** Verified
+   rather than assumed: merging `TBCM/dataset_TBCM.csv` against the `a_LCA=0.6`
+   slice of `dataset_JASA` on `(a_CT, a_TA, PL)` matches all 43,102 rows, with
+   `F0` agreeing to 5e-8 and `Ps` to 5e-7. Same 40x40 activation grid, same
+   31-value `PL` grid. `dataset_JASA` is the same simulator run at
+   `a_LCA ∈ {0.4, 0.6}` carrying ACFL, PC, CPP and MFDR; `dataset_TBCM.csv` is
+   an F0/SPL-only, single-`a_LCA` export of it. **Why it matters:** the TBCM
+   rich-output data the feedback asked for already existed, filed under a name
+   that hid it. The `JASA/` directory is a *results* directory for a *target*,
+   not a separate physical model.
+
+2. **SPL uses the JASA export's convention (78–139 dB), and TBCM reads from that
+   one file.** `dataset_TBCM.csv` carries SPL shifted by exactly −30.000000 dB.
+   The deciding fact is that the BCM *source* is on the JASA convention
+   (79–137 dB), so using it keeps source and target on one scale for transfer;
+   picking the `dataset_TBCM` convention would have put an artificial 30 dB
+   domain shift between them. `TBCM_MotorMaps.py` was repointed at
+   `dataset_JASA` (filtered to `a_LCA=0.6`) accordingly, and its SPL contour
+   levels moved from `[70,80,90,100]` to `[100,110,120,130]`. F0 maps are
+   bit-for-bit unaffected; the grid is still 40x40 with the same 1519 valid
+   cells. **Metrics are unaffected either way** — R², nRMSE and image-level
+   MAE/RMSE are all invariant to a constant shift — so this changes colorbars
+   and absolute SPL statements only.
+
+3. **CPP dropped from main-text figures and tables.** Per the feedback: no
+   method reaches R² > 0.6 on it at any N. The remaining four outputs
+   (`F0, SPL, ACFL, PC`) are exactly the intersection of what BM and TBCM carry
+   — TBCM has MFDR and no CPP, BM has CPP and no MFDR — which is what makes the
+   two targets' panels comparable at all.
+
+4. **New `TBCM_Extended_*` scripts rather than re-using `JASA/*`.** The existing
+   `JASA/results/*.json` store R² only, and only summary statistics were saved,
+   so nRMSE cannot be back-computed — a re-run was unavoidable regardless. The
+   new scripts mirror the `BM_Extended_*` trio exactly (same features, same
+   methods, same N grid, same adaptive RF params) and write `tbcm_ext_*`, so no
+   existing result is overwritten and the two targets' figures are produced by
+   the same code path. **Reproducibility check:** the new transfer sweep
+   reproduces Callum's JASA R² numbers exactly (F0@N=50 = 0.909, SPL = 0.529,
+   ACFL = 0.827, PC = 0.527) while adding nRMSE.
+
+5. **BM motor maps use a dense full-data reference, not ground truth.** BM is
+   5,000 random LHS points with no grid, so there is no ODE surface to reshape
+   the way TBCM's has. The reference column is an RF fit to all 4,647 phonating
+   rows — the feedback's own phrase "dense/full-data reference" anticipates
+   this. Slice conventions differ from TBCM's out of necessity: `a_LCA = 0.6`
+   (shared with the TBCM slice, and inside both models' sampled ranges) and
+   `P_s = 800` Pa (BM's median; BM only spans 600–1000 Pa, so TBCM's 1 kPa slice
+   would sit on BM's sampled edge). F0 contour levels are BM-specific because BM
+   phonates over 116–174 Hz against TBCM's 80–383 Hz.
+
+6. **BM map colour scale is anchored to the reference range, not to the full
+   spread of predictions.** At N=10 the BCM prior sends TransferRF across
+   roughly 50–230 Hz on a model whose true range is 116–174 Hz. Letting that set
+   the limits flattened every other panel to a single colour. Predictions
+   outside the reference range now saturate, which reads correctly as "off the
+   model's own scale", and the error panels and `bm_motor_map_error_metrics.json`
+   quantify it (N=10 TransferRF MAE = 46.5 Hz, comparable to the entire range of
+   the quantity being predicted).
+
+**Why:** the feedback's core insight is that the paper's real variable is
+source–target alignment, and that it can only be shown with both targets carried
+at equal weight. Everything above serves making the two halves genuinely
+comparable rather than merely adjacent.
+
+**Where it shows up:**
+  - New: `TBCM/TBCM_Extended_TransferRF.py`, `TBCM/TBCM_Extended_TabPFN.py`,
+    `TBCM/TBCM_Extended_Compare.py`, `Beam_Membrane/BM_MotorMaps.py`
+  - New results: `TBCM/results/tbcm_ext_transfer.json`,
+    `Beam_Membrane/results/bm_motor_map_error_metrics.json`
+  - New figures: `Beam_Membrane/figs/bm_motor_map_{F0,SPL}{,_error}.png`
+  - Modified: `TBCM/TBCM_MotorMaps.py` (data source + SPL levels),
+    `Beam_Membrane/BM_Extended_Compare.py` (CPP dropped, figure regenerated),
+    `paper/main.tex` (Results restructured; abstract and Methods realigned)
+
+**Also corrected in `paper/main.tex`:** the abstract claimed TabPFN "matches or
+beats the transfer baseline at every training size". With TBCM carried at full
+weight that is false — transfer takes TBCM `f_o` at N=50 (0.91 vs 0.90). The
+abstract now leads with the alignment result instead, which is both true and a
+stronger claim. Methods no longer frames BM as the "main case" and TBCM as
+"secondary", and now states that the two targets are *not* sampled over
+comparable input ranges (BM `P_s ∈ [600,1000]`, `a_LCA ∈ [0.50,1.00]`; TBCM
+`P_s ∈ [428,2163]`, `a_LCA ∈ {0.40,0.60}`), so the paired figures are read as
+two instances of one contest rather than a like-for-like model comparison.
+
+**TabPFN auth (resolved).** Both backends were initially unreachable:
+`tabpfn-client` 0.2.8 failed its server version check (`RuntimeError: None`)
+against a service on 0.5.3, and the local `tabpfn` 7.1.1 weights are
+licence-gated behind an interactive browser login. Upgrading the client fixed
+the version check; Ben supplied an API key. One gotcha worth recording:
+`set_access_token()` does **not** persist across processes here -- the cache
+directory (`site-packages/tabpfn_client/.tabpfn`) stays empty -- so runs must
+pass the key via the `TABPFN_TOKEN` environment variable. The upgrade also
+moved `tabpfn-common-utils` 0.2.21 -> 0.2.19 and `pydantic-settings`
+2.13.1 -> 2.15.0; local `tabpfn` still imports and `pip check` reports no new
+conflicts.
+
+**Reproducibility check (unplanned, and the strongest evidence here).** Both new
+TBCM scripts reproduce Callum's existing JASA results *exactly*: the transfer
+sweep matches to three decimals on all four outputs, and the TabPFN sweep
+matches to three decimals at every N. Since the new scripts were written
+independently against the BM trio rather than derived from the JASA ones, this
+retires TODO #5 (verify reproducibility of Callum's BM/TBCM results) for the
+TBCM half.
+
+**Result that changed the paper's argument.** With TBCM carried at full weight
+the story is a *crossover*, not a clean TabPFN sweep. On TBCM transfer beats
+TabPFN on all four outputs at N=10 -- by 0.38 R2 on f_o and 0.80 on SPL, where
+TabPFN is still below a mean predictor (-0.46) -- and is then overtaken at N=20
+(SPL, PC), N=50 (ACFL) and N=100 (f_o). On BM no crossover exists: TabPFN wins
+24 of 24 comparisons, and transfer scores below a mean predictor on two outputs
+at N=10. The abstract, Results, Discussion and Conclusion were rewritten around
+this. It is a better paper for it -- the earlier draft's "TabPFN wins
+everywhere" framing was both false and weaker than the truth, which is that
+transfer's advantage is real, bounded, and conditional on an alignment you
+cannot verify without the simulations you are trying to avoid.
+
+**Feedback item we think is a mix-up, to raise at the meeting:** the request for
+"TBCM motor maps, equivalent to Fig. 2" and for swapping the map axes. Draft
+Fig. 2 already *is* TBCM, and `TBCM_MotorMaps.py` already puts `a_TA` on x and
+`a_CT` on y (it follows JASA Figs. 3 & 6). The figure with `a_CT` on x is
+`BM_Heatmaps.py`'s `heatmap_*_F0.png`, which is a different, older figure and is
+not in the paper. What was genuinely missing is a **BM** motor map, which is now
+`Beam_Membrane/figs/bm_motor_map_F0.png`.

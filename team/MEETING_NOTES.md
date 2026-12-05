@@ -16,6 +16,59 @@ Format per entry:
 
 ---
 
+## 2026-09-09 — Ben solo (supervisor Results-restructure feedback; TBCM/JASA dataset identity)
+
+**Attendees:** ben
+
+**Decisions:**
+- **`JASA/dataset_JASA.csv` is TBCM data.** Verified, not assumed: merging
+  `dataset_TBCM` against the `a_LCA=0.6` slice of `dataset_JASA` on
+  `(a_CT, a_TA, PL)` matches all 43,102 rows — `F0` agrees to 5e-8, `Ps` to
+  5e-7, `SPL` is offset by exactly 30.000000 dB. `dataset_JASA` is the same
+  simulator at `a_LCA ∈ {0.4, 0.6}` with the rich outputs (ACFL, PC, CPP,
+  MFDR). The reviewer is right that TBCM rich-output data already exists.
+- **SPL convention: JASA export as-is** (78–139 dB), both targets. Ben's call,
+  and it is the self-consistent one — the BCM *source* is on that convention
+  (79–137 dB), so the alternative would have inserted an artificial 30 dB
+  domain shift between source and target. `TBCM_MotorMaps.py` repointed at
+  `dataset_JASA` so TBCM has one source of truth. R²/nRMSE and map MAE/RMSE are
+  shift-invariant, so only colorbars and absolute SPL statements change.
+- **Runtime stays as a third Results subsection.** The new feedback proposes
+  only two, but the 2026-06-23 feedback explicitly asked to keep runtime in the
+  main text. Kept; flag at the next sync.
+- **Table 1 reports R² only**, matching the reviewer's template.
+- **CPP dropped** from main-text figures and tables (reviewer: low R², limited
+  representativeness). Target set is now `F0, SPL, ACFL, PC` for both targets —
+  exactly the intersection of what BM and TBCM carry.
+
+**Action items:** (with owner)
+- DONE — `TBCM/TBCM_Extended_{TabPFN,TransferRF,Compare}.py`, emitting R² **and**
+  nRMSE on BM's N grid. The existing `JASA/results/*.json` are R²-only and saved
+  only summary stats, so nRMSE could not be back-computed — ben
+- DONE — `Beam_Membrane/BM_MotorMaps.py`. BM has no ODE grid (5,000 random LHS
+  rows), so its reference panel is a full-data-trained surrogate, per the
+  reviewer's own "dense/full-data reference" wording — ben
+- DONE — `paper/main.tex` Results restructured; compiles clean at 9pp — ben
+- TODO — fill the `TODOprior` placeholder citation with the real prior paper — ben
+
+**Blockers / to raise:**
+- **Reviewer mix-up:** the ask for "TBCM motor maps (equivalent to Fig 2)" and
+  the axis swap — draft Fig 2 already *is* TBCM and already has `a_TA` on x /
+  `a_CT` on y. The figure with CT-on-x is `BM_Heatmaps.py`'s `heatmap_*_F0.png`,
+  which is not in the paper. What was genuinely missing is a **BM** map.
+- **The abstract was making a false claim.** It said TabPFN "matches or beats
+  transfer at every training size". With TBCM at full weight that is wrong:
+  transfer beats TabPFN on *all four* TBCM outputs at N=10, and holds `f_o`
+  through N=50. Rewritten around the crossover, which is truer and stronger.
+- **Input ranges are not comparable across targets:** BM has
+  `PS ∈ [600,1000]`, `a_LCA ∈ [0.5,1.0]`; TBCM has `PS ∈ [428,2163]`,
+  `a_LCA ∈ {0.4,0.6}`. Handled with a Methods sentence, not a re-run.
+- **Cross-owner heads-up for Callum:** adds scripts under `TBCM/` and
+  `Beam_Membrane/` and repoints `TBCM_MotorMaps.py` at `dataset_JASA`. No
+  existing results JSON is overwritten — new work writes `tbcm_ext_*`.
+
+---
+
 ## 2026-05-14 — Ben solo (Female RF transfer methodology fix; rename Brian→Ben)
 
 **Attendees:** ben
