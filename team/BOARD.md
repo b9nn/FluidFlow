@@ -27,6 +27,7 @@ _(empty)_
 
 ## In Review
 
+- **#21** — Results restructure per 2026-09-09 supervisor feedback — `ben` — `P1` _(`dataset_JASA` proven to be TBCM data; symmetric Fig 1 + Table 1 + BM motor maps landed; new TBCM scripts reproduce Callum's JASA numbers exactly; low-N crossover result rewrote the argument)_
 - **#20** — Repo cleanup before sharing with coworkers — `ben` — `P1` _(hygiene + runnability + docs + 3 bug fixes; `main` fast-forwarded locally, not pushed)_
 - **#17** — Cross-domain GP/TabPFN: TBCM + Female BCM — `ben` — `P1` _(all three panels real; cross-domain headline refined)_
 - **#18** — Muscle-activation x F0 heatmaps — `ben` — `P1` _(BM + Female + TBCM all done)_
