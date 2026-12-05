@@ -8,6 +8,7 @@ Format per row: `#N — Task — owner — Pn`. Click through to TODO for full n
 
 ## Backlog
 
+- **#28** — Push October scripts (Figs. 3–4, TabPFN, Table III TabPFN, Frozen NN) — `callum` — `P1`
 - **#3** — Extend NN partial-freezing transfer to BM and TBCM — `ben` — `P2`
 - **#4** — Extend PR (degree 4–5 + Ridge) transfer to BM and TBCM — `ben` — `P2`
 - **#5** — Verify reproducibility of Callum's BM/TBCM results — `ben` — `P1`
@@ -22,7 +23,6 @@ Format per row: `#N — Task — owner — Pn`. Click through to TODO for full n
 
 ## In Progress
 
-- **#27** — Merge all branches into `main` and reorganize the repo for sharing with the group — `ben` — `P1`
 - **#22** — FemaleBCM TabPFN heatmaps at data fractions — `callum` — `P1`
 - **#23** — JASA TBCM TabPFN experiments (multi-dim / missing-data / compute-time) — `callum` — `P1`
 - **#2** — TBCM→BM two-stage transfer experiment — `callum` — `P1`
@@ -31,6 +31,7 @@ Format per row: `#N — Task — owner — Pn`. Click through to TODO for full n
 
 ## In Review
 
+- **#27** — Merge all branches into `main` and reorganize the repo for sharing with the group — `ben` — `P1`
 - **#24** — Draft 5 statistics, figures and tables (Aug-20 deliverable) — `callum` — `P1`
 - **#21** — Results restructure per 2026-09-09 supervisor feedback — `ben` — `P1` _(`dataset_JASA` proven to be TBCM data; symmetric Fig 1 + Table 1 + BM motor maps landed; new TBCM scripts reproduce Callum's JASA numbers exactly; low-N crossover result rewrote the argument)_
 - **#20** — Repo cleanup before sharing with coworkers — `ben` — `P1` _(hygiene + runnability + docs + 3 bug fixes; `main` fast-forwarded locally, not pushed)_
