@@ -1,11 +1,12 @@
 """
 Shared method implementations for the FluidFlow low-N surrogate paper (Draft 5).
 
-Defines the seven configurations evaluated in the paper under ONE protocol:
+Defines the eight configurations evaluated in the paper under ONE protocol:
 
   baseline (fit on target alone) : PR, RF, NN
   optimized transfer            : PR, RF, NN   (identical procedure per family)
-  no source                     : TabPFN
+  no source                     : TabPFN (single-output heads), TabPFN joint
+                                  multi-output head
 
 plus `source alone` (BCM source applied to the target with no adaptation).
 
@@ -27,6 +28,8 @@ own per-output scalers; no scaler is ever shared across domains.
 """
 
 from __future__ import annotations
+
+import os
 
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
@@ -306,14 +309,57 @@ def optimized_transfer(family, X_tr, Y_tr, X_te, source_model,
 # TabPFN (no source)
 # ============================================================================
 _TABPFN_MAX_TRAIN = 1000
+# Backend. Both serve the TabPFN v2 model of Hollmann et al. (2025, Nature),
+# which the paper cites:
+#   "local" (default): the `tabpfn` 2.0.9 package with the v2 weights, on CPU. No
+#                      quota, reproducible offline.
+#   "cloud":           tabpfn-client pinned to model_path="v2_default" (the server
+#                      default moves; v3.5 as of 2026-10-04). Free tier is capped
+#                      at 5M tokens/day. See DECISIONS 2026-10-04.
+TABPFN_BACKEND = os.environ.get("TABPFN_BACKEND", "local")
+_CLOUD_MODEL_PATH = "v2_default"
+TABPFN_MODEL = ("v2 (local tabpfn 2.0.9)" if TABPFN_BACKEND == "local"
+                else f"{_CLOUD_MODEL_PATH} (cloud)")
+# The joint head stacks one block of N rows per output, so its context is
+# n_outputs * N rows. Calls above this cap are skipped rather than sent (the
+# cloud may silently subsample an over-limit context). 10,000 rows is v2's
+# pretraining limit; the old 1000-row cap was a TabPFN v1 limit.
+TABPFN_JOINT_MAX_ROWS = 10_000
+
+
+def _with_retry(fn, tries=4, wait_s=30):
+    """The cloud client occasionally drops a request mid-run; retry rather than
+    lose a multi-hour sweep. Local errors are not transient, so no retry there."""
+    import time
+    if TABPFN_BACKEND != "cloud":
+        return fn()
+    for attempt in range(tries):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001
+            if attempt == tries - 1:
+                raise
+            print(f"    TabPFN call failed ({type(exc).__name__}: {exc}); "
+                  f"retry {attempt + 1}/{tries - 1} in {wait_s}s", flush=True)
+            time.sleep(wait_s)
+
+
+def _make_regressor(regressor_cls, seed):
+    if regressor_cls is not None:          # stand-in, e.g. for offline tests
+        return regressor_cls(random_state=seed)
+    if TABPFN_BACKEND == "cloud":
+        from tabpfn_client import TabPFNRegressor
+        return TabPFNRegressor(random_state=seed, model_path=_CLOUD_MODEL_PATH)
+    # The local package refuses >1000 training rows on CPU as a speed guard only;
+    # the joint head at N=500 needs 2000 (4 outputs x 500).
+    os.environ.setdefault("TABPFN_ALLOW_CPU_LARGE_DATASET", "1")
+    from tabpfn import TabPFNRegressor
+    return TabPFNRegressor(random_state=seed, device="cpu")
 
 
 def tabpfn_predict(X_tr, Y_tr, X_te, seed=42, regressor_cls=None):
     """One independent single-output TabPFN head per target, each with its own
     input and output standardisation. No training, no source model."""
-    if regressor_cls is None:
-        from tabpfn_client import TabPFNRegressor as regressor_cls_  # noqa: N813
-        regressor_cls = regressor_cls_
     X_tr = np.asarray(X_tr, dtype=float)[:_TABPFN_MAX_TRAIN]
     Y_tr = np.asarray(Y_tr, dtype=float)[:_TABPFN_MAX_TRAIN]
     X_te = np.asarray(X_te, dtype=float)
@@ -321,15 +367,57 @@ def tabpfn_predict(X_tr, Y_tr, X_te, seed=42, regressor_cls=None):
     for j in range(Y_tr.shape[1]):
         sx = StandardScaler().fit(X_tr)
         sy = StandardScaler().fit(Y_tr[:, [j]])
-        reg = regressor_cls(random_state=seed)
-        reg.fit(sx.transform(X_tr), sy.transform(Y_tr[:, [j]]).ravel())
-        p = reg.predict(sx.transform(X_te)).reshape(-1, 1)
-        out[:, j] = sy.inverse_transform(p).ravel()
+
+        def _fit_predict():
+            reg = _make_regressor(regressor_cls, seed)
+            reg.fit(sx.transform(X_tr), sy.transform(Y_tr[:, [j]]).ravel())
+            return reg.predict(sx.transform(X_te)).reshape(-1, 1)
+
+        out[:, j] = sy.inverse_transform(_with_retry(_fit_predict)).ravel()
     return out
 
 
+def tabpfn_joint_fits(n_train, n_outputs):
+    return n_train * n_outputs <= TABPFN_JOINT_MAX_ROWS
+
+
+def tabpfn_joint_predict(X_tr, Y_tr, X_te, seed=42, regressor_cls=None):
+    """One joint multi-output TabPFN head: every output is z-scored with its own
+    scaler, the N-row blocks are stacked, and a one-hot output-id column tells
+    the model which output each row belongs to. One fit, one shared context.
+    Same construction as the Sept-9 `*_Extended_TabPFN.py` multi-head."""
+    X_tr = np.asarray(X_tr, dtype=float)
+    Y_tr = np.asarray(Y_tr, dtype=float)
+    X_te = np.asarray(X_te, dtype=float)
+    n_tr, n_out = Y_tr.shape
+    if not tabpfn_joint_fits(n_tr, n_out):
+        raise ValueError(f"joint context {n_tr}x{n_out} exceeds "
+                         f"TABPFN_JOINT_MAX_ROWS={TABPFN_JOINT_MAX_ROWS}")
+    sx = StandardScaler().fit(X_tr)
+    sys_ = [StandardScaler().fit(Y_tr[:, [j]]) for j in range(n_out)]
+    eye = np.eye(n_out)
+    Xs_tr, Xs_te = sx.transform(X_tr), sx.transform(X_te)
+    X_stack = np.vstack([np.hstack([Xs_tr, np.tile(eye[j], (n_tr, 1))])
+                         for j in range(n_out)])
+    y_stack = np.concatenate([sys_[j].transform(Y_tr[:, [j]]).ravel()
+                              for j in range(n_out)])
+
+    def _fit_predict():
+        reg = _make_regressor(regressor_cls, seed)
+        reg.fit(X_stack, y_stack)
+        return [reg.predict(np.hstack([Xs_te, np.tile(eye[j], (len(X_te), 1))]))
+                for j in range(n_out)]
+
+    preds = _with_retry(_fit_predict)
+    return np.column_stack([sys_[j].inverse_transform(preds[j].reshape(-1, 1)).ravel()
+                            for j in range(n_out)])
+
+
 def enable_tabpfn():
-    """Authenticate the tabpfn cloud client from the cached token / env var."""
+    """Local backend needs nothing; cloud authenticates from TABPFN_TOKEN or a
+    cached token."""
+    if TABPFN_BACKEND != "cloud":
+        return True
     from tabpfn_client.service_wrapper import UserAuthenticationClient
     ok, _ = UserAuthenticationClient.try_reuse_existing_token()
     return bool(ok)

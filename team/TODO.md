@@ -33,7 +33,7 @@ When a row reaches `done` and survives a sync cycle, migrate it to `../docs/MILE
 | 25 | BCM→BM domain-gap bridging: calibrated source, input-space filtering, uncertainty features | callum | in-progress | P1 | Three new approaches to improve small-data transfer: (1) linear pre-alignment of BCM outputs, (2) retrain BCM on Ps∈[600,1000] only, (3) RF tree variance as extra features. Compare at N=10–500 |
 | 26 | BCM→BM small-data regime analysis and best-practice recommendations | callum | in-progress | P1 | Synthesize results from `BM_SmallData.py` + new methods into actionable guidance: which method to use at which sample count |
 | 27 | Merge all branches into `main`, bring in the a_LCA = 0.6 rerun code, reorganize the repo for sharing with the group | ben | review | P1 | 2026-12-05. PR #2 merged; Callum's `cc/transrf-vs-tabpfn-fair` (incl. `dev`) merged with Ben's approval. Conflicts: `TBCM_MotorMaps.py` and map figures kept Ben's (P_L = 1000, confirmed by Jesús); team/decision logs unioned; Callum's TODO rows renumbered 22-26. |
-| 28 | Push the October scripts behind Figs. 3–4, TabPFN (joint + independent), Table III TabPFN and the Frozen NN column | callum | todo | P1 | Needed for Jesús's repo request; README lists these as pending. See MEETING_NOTES 2026-12-05. |
+| 28 | Push the October scripts behind Figs. 3–4, TabPFN (joint + independent), Table III TabPFN and the Frozen NN column | callum | review | P1 | 2026-12-21: October scripts in `pipeline/` (`paper_stats.py`, `motor_maps.py`, `paper_figures.py`, `paper_figstyle.py`, Oct `paper_methods.py`), rerun with the a_LCA = 0.6 source; Frozen NN shards enabled in `lca06_nn_transfer.py`. Open questions for Ben in MEETING_NOTES 2026-12-21. |
 
 ## Maybe-later
 
