@@ -16,6 +16,43 @@ Format per entry:
 
 ---
 
+## 2026-12-21 — Callum async (#28: October scripts in `pipeline/`, a_LCA = 0.6 reruns)
+
+**Attendees:** callum
+
+**Decisions:**
+- The October code is now in `pipeline/`. All of it reads `data/` through `paths.py` and uses the BCM source at a_LCA = 0.6. It was rerun as follows:
+  - `paper_stats.py {tbcm,bm}`: learning curves, Figs. 3–4 and the Table II cells.
+  - `motor_maps.py`: Figs. 5–6.
+  - `paper_figures.py`: `metrics_*`, `full_n50_*.tex`, `compact_n50.tex` (Table II) and `maperr.tex` (Table III).
+  - `pipeline/paper_methods.py` is replaced by the October version, which adds the TabPFN joint head and the local backend. The rest is unchanged.
+- TabPFN was not rerun because it only sees target rows. Ben's data files give exactly the October train/test rows: target-only RF reproduces the October per-seed R² to 6 decimals.
+- The TBCM reruns reproduce Ben's `table_ii_lca06.md`, e.g. at N = 50 TransRF f_o 0.963 and NN transfer 0.981.
+- Frozen NN: the October run had **no** layer-freezing model. Its only NN transfer was the three-branch blend (`optimized_transfer`, NN family). Any "Frozen NN" column in the paper holds blend numbers.
+  - Ben's `freeze()` in `lca06_nn_transfer.py` now runs: `TBCM_freeze` and `BM_freeze`, with k = 0, 1, 2 frozen Linear layers and seeds 42–46.
+  - Each k is run with source scalers (`freeze{k}`) and with scalers refit on the N target rows (`freeze{k}_tgt`).
+  - R² at N = 50 (f_o, SPL, ACFL, PC):
+    - TBCM, source scalers: k = 0 gives 0.98 / 0.91 / 0.95 / 0.92; k = 1 is almost the same; k = 2 drops on PC.
+    - BM, source scalers: fails (f_o −0.86 at k = 0), because BM outputs sit far outside the BCM range.
+    - BM, target scalers: k = 0 gives 0.87 / 0.75 / 0.90 / 0.61.
+    - TBCM, target scalers: worse than source scalers.
+  - So the scaler choice decides how Frozen NN does on BM.
+
+**Action items:**
+- Choose the Frozen NN variant (k and scalers) for Methods, and whether it replaces or sits next to the blend column. If k is chosen from these test-set numbers, say so; otherwise pick it on a validation split. — ben + callum
+- Table II BM cells: `lca06_table_ii.py` uses the 5-output BM configuration (with CPP), but the October BM run, its figures and TabPFN all use 4 outputs. With the 4-output source, BM TransRF f_o is 0.640 at N = 10, against 0.657 in the table. Use `BM_lca06_O4` / 4 outputs so Table II matches Figs. 3–4. — ben
+- Table III: the October table is the **mean over seeds 42–44**, while the map panels show seed 42. Its protocol is:
+  - inputs (a_CT, a_TA, PS), with each TBCM cell queried at its realised PS;
+  - the P_L = 1000 slice removed from the TBCM training pool;
+  - BM reference: a dense RF at median PS.
+
+  `maps_transrf.py` instead uses P_L as an input, trains on the full TBCM set including the slice, and uses seeds 42–46. So the current TransRF column isn't on the same protocol as the TabPFN column. `pipeline/results/tables/maperr.tex` gives both columns on one protocol. — ben
+- Map text: with that table, TransRF has lower error than TabPFN on **TBCM** at N = 10 and 100, and about the same at 1000 (MAE 2.7 vs 2.6 Hz, RMSE 4.8 vs 5.4). On **BM**, TabPFN is lower at all three N. The "lower or equal at N = 10, 100, 1000" claim holds for TBCM only. — ben / Jesús
+
+**Blockers:** none.
+
+---
+
 ## 2026-12-05 — Ben solo (repo merged + reorganized for the group; Jesús's answers)
 
 **Decisions:**

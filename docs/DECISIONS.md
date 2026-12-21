@@ -482,3 +482,13 @@ not in the paper. What was genuinely missing is a **BM** motor map, which is now
   - The committed `pipeline/results/` files are the overnight run's outputs, made by the same code.
 **Not done:** the October learning-curve/TabPFN/Frozen-NN scripts aren't in the repo (Callum). The README lists them as pending rather than pointing at the August scripts, which use a different source and inputs.
 
+
+## 2026-12-21 — October paper scripts in `pipeline/`, rerun with the a_LCA = 0.6 source (#28)
+**Context:** Jesús wants every figure and table reproducible from the repo, and the source is now BCM at a_LCA = 0.6 (180,471 rows).
+**Decision:**
+- The October scripts were ported into `pipeline/` with their paths changed and the source filter added: `paper_stats.py`, `motor_maps.py`, `paper_figures.py`, `paper_figstyle.py` and `paper_methods.py` (the October version, a superset of the old one).
+- The source-dependent configurations were rerun; TabPFN was not. `--no-tabpfn` keeps the stored October TabPFN results, which were run with the local `tabpfn` 2.0.9 and v2 weights.
+- Frozen NN is Ben's `freeze()` in `lca06_nn_transfer.py`, now actually run: k ∈ {0, 1, 2}, with both source and target scalers. The k and scaler choice is left open; see MEETING_NOTES 2026-12-21.
+**Why:**
+- TabPFN never sees the source, and Ben's data files give byte-for-byte the same train/test rows: target-only RF reproduces the October per-seed R² exactly.
+- Rerunning TabPFN would cost about 1.5 h of CPU for identical numbers.

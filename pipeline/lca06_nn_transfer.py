@@ -1,7 +1,11 @@
 # Step 3. NN transfer curves with the a_LCA = 0.6 source NN (paper_methods.NNSourceFamily, 20,000-row subsample).
-# This is the three-branch NN blend (paper_methods.optimized_transfer with the NN family), which is the only NN-transfer
-# code in the repo. It is NOT a layer-freezing fine-tune; see README 'What is not reproducible yet'.
-# Usage: python lca06_nn_transfer.py TBCM_blend   and   python lca06_nn_transfer.py BM_blend
+# Two kinds, same seeds 42-46, N values and test split as TransRF:
+#   blend   the three-branch NN blend (paper_methods.optimized_transfer with the NN family). Not layer freezing.
+#   freeze  Frozen NN: the source NN with its first k Linear layers frozen and the rest fine-tuned on the N target
+#           rows (lr 3e-4, no weight decay, 200 epochs for N < 100 else 150). k = 0, 1, 2 of the 3 layers (k = 0
+#           fine-tunes everything), outputs F0/SPL/ACFL/PC on both targets. Keys freeze{k}: the source's input/output
+#           scalers; freeze{k}_tgt: scalers refit on the N target rows (lets the output layer start near the target range).
+# Usage: python lca06_nn_transfer.py {TBCM_blend, BM_blend, TBCM_freeze, BM_freeze}
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import paths as PT
 import sys,os,json,copy,warnings;warnings.filterwarnings('ignore');sys.dont_write_bytecode=True
 import numpy as np,pandas as pd,torch,paper_methods as PM
@@ -47,4 +51,8 @@ def run(key,df,O,fn):
 D=[('TBCM|JASA06_O4',ja,O4),('BM|O4',bm,O4)]
 for nme,df,O in [('TBCM|JASA06_O4',ja,O4),('BM|O5',bm,O4+['CPP'])]:
     run(f'{nme}|blend',df,O,lambda X,Y,Q,rs:PM.optimized_transfer(PM.NNFamily(),X,Y,Q,source(O),seed=rs)[0])
+for nme,df,O in D:
+    for k in (0,1,2):
+        for sc,tag in (('src',''),('tgt','_tgt')):
+            run(f'{nme}|freeze{k}{tag}',df,O,lambda X,Y,Q,rs,k=k,O=O,sc=sc:freeze(source(O),X,Y,Q,k,sc,'ft'))
 print('DONE')

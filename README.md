@@ -65,15 +65,15 @@ Shared protocol, in `pipeline/paper_methods.py`:
 |---|---|---|
 | Table I, dataset descriptions | `data/README.md`, `matlab/bm/` | Complete |
 | Table II: TransRF, target-only RF, source-alone lines | `pipeline/lca06_*` | Reproducible |
-| Table II and learning curves: NN transfer | `pipeline/lca06_nn_transfer.py` | Reproducible, **but** this is a three-branch NN blend, not a layer-freezing fine-tune; see below |
-| Learning curves (Figs. 3–4), target-only NN, both TabPFN configurations | not in the repo | **Pending**: final scripts with Callum |
+| Table II and learning curves: NN transfer (three-branch blend) | `pipeline/lca06_nn_transfer.py *_blend`, `pipeline/paper_stats.py` | Reproducible |
+| Frozen NN (source NN, first k layers frozen, rest fine-tuned) | `pipeline/lca06_nn_transfer.py *_freeze` | Reproducible; k = 0, 1, 2 reported, k still to be chosen for Methods |
+| Learning curves (Figs. 3–4), all eight configurations incl. target-only NN and both TabPFN heads; Table II TabPFN columns | `pipeline/paper_stats.py`, `pipeline/paper_figures.py` | Reproducible |
 | Table III TransRF columns, map figures | `pipeline/maps_*` | Reproducible |
-| Table III TabPFN column | not in the repo | **Pending**: final scripts with Callum |
+| Activation maps (Figs. 5–6) and Table III, TabPFN and TransRF on one protocol | `pipeline/motor_maps.py`, `pipeline/paper_figures.py` (`maperr.tex`) | Reproducible |
 
 ### What is not reproducible yet
 
-- **Frozen-layer NN.** No layer-freezing code has been found. The only NN transfer code in the repo is the three-branch blend in `paper_methods.optimized_transfer`, which `lca06_nn_transfer.py` runs. Until the final script is added, treat the paper's "Frozen NN" column as unconfirmed.
-- **TabPFN (joint and independent outputs) and the learning-curve figures.** The paper's TabPFN numbers come from a run whose scripts aren't in the repo yet. Earlier versions, which don't match the final setup exactly, are in `exploratory/` (see below).
+- **TabPFN is not rerun by `run_all.sh`.** TabPFN only sees target rows, so the BCM source does not affect it. `run_all.sh` keeps the stored TabPFN results in `pipeline/results/` (October run, local `tabpfn` 2.0.9 with the v2 weights, identical train/test rows); drop `--no-tabpfn` to rerun it (about 1.5 h more on CPU). The pipeline runs TabPFN locally, so no data leaves the machine.
 - **Regenerating the BM data.** That needs Sean Peterson's beam–membrane solver, which isn't redistributed here. `matlab/bm/` documents exactly how it was called.
 
 ## Exploratory work

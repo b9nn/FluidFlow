@@ -1,0 +1,19 @@
+\begin{tabular}{lccc@{\hskip 1.2em}ccc@{\hskip 1.2em}c}
+\toprule
+& \multicolumn{3}{c}{Fit on target alone} & \multicolumn{3}{c}{Optimized transfer} & No source \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}
+Output & PR & RF & NN & PR & RF & NN & TabPFN \\
+\midrule
+\multicolumn{8}{l}{\textit{$R^2$ (higher is better)}} \\
+$f_o$ & 0.89 & 0.68 & 0.94 & 0.93 & 0.96 & \textbf{0.98} & 0.96 \\
+SPL & 0.63 & 0.70 & 0.73 & 0.71 & 0.89 & \textbf{0.92} & 0.82 \\
+ACFL & 0.84 & 0.74 & 0.90 & 0.86 & 0.94 & \textbf{0.95} & 0.91 \\
+PC & 0.75 & 0.82 & 0.84 & 0.80 & 0.82 & 0.86 & \textbf{0.89} \\
+\midrule
+\multicolumn{8}{l}{\textit{nRMSE (lower is better)}} \\
+$f_o$ & 0.08 & 0.14 & 0.06 & 0.06 & 0.05 & \textbf{0.03} & 0.05 \\
+SPL & 0.12 & 0.11 & 0.11 & 0.11 & 0.07 & \textbf{0.06} & 0.09 \\
+ACFL & 0.10 & 0.12 & 0.08 & 0.09 & \textbf{0.06} & \textbf{0.06} & 0.07 \\
+PC & 0.10 & 0.08 & 0.08 & 0.09 & 0.08 & \textbf{0.07} & \textbf{0.07} \\
+\bottomrule
+\end{tabular}
